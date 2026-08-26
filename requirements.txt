@@ -1,0 +1,8 @@
+transformers
+tree_sitter
+requests
+flask
+typer
+rich
+python-dotenv
+pytest

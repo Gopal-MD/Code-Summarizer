@@ -1,0 +1,91 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Code Summarizer Chat</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="left-rail">
+            <div class="brand">
+                <div class="brand-dot"></div>
+                <div>
+                    <h1>Code Summarizer</h1>
+                    <p>Large-file intelligence</p>
+                </div>
+            </div>
+            <div class="rail-card">
+                <p class="rail-title">Output Style</p>
+                <p>Overview, Components, Flow, Logic, Dependencies, Complexity, Risks, Suggestions, Metrics, and Chunk Summary.</p>
+            </div>
+            <div class="rail-card" style="margin-top: 12px;">
+                <p class="rail-title">Simple English</p>
+                <p>Each response now includes a plain-language explanation of what the code is written for.</p>
+            </div>
+        </aside>
+
+        <main class="chat-panel">
+            <header class="chat-header">
+                <div>
+                    <p class="chat-eyebrow">Assistant workspace</p>
+                    <h2>Chat with your code</h2>
+                    <p class="chat-subtitle">Paste code, upload a file, or drop in a project tree. The assistant adapts to the input size automatically.</p>
+                </div>
+                <div class="chat-chips" aria-hidden="true">
+                    <span>Brief</span>
+                    <span>Deep</span>
+                    <span>Project-aware</span>
+                </div>
+            </header>
+
+            <section id="chat-messages" class="messages" aria-live="polite">
+                <article class="message assistant">
+                    <p class="message-meta">Code Summarizer Assistant</p>
+                    <div class="message-body">
+                        Paste code or upload a file. I will return a structured summary with metrics and chunk-wise analysis.
+                    </div>
+                </article>
+            </section>
+
+            <form id="code-form" class="composer" enctype="multipart/form-data">
+                <label class="visually-hidden" for="code-input">Code Input</label>
+                <textarea id="code-input" name="code" placeholder="Paste code, a file tree, or a whole snippet here..." rows="6"></textarea>
+
+                <div class="composer-meta">
+                    <span class="composer-tip">Tip: Use <strong>brief</strong> or <strong>deep</strong> in your prompt to control detail.</span>
+                    <span id="file-status" class="file-status">No file selected</span>
+                </div>
+
+                <div class="composer-tools">
+                    <div class="tool-group">
+                        <label for="code-file" class="file-label">Upload File</label>
+                        <input id="code-file" type="file" name="code_file">
+                    </div>
+
+                    <div class="tool-group compact">
+                        <label for="language">Language</label>
+                        <select id="language" name="language">
+                            <option value="python">Python</option>
+                            <option value="javascript">JavaScript</option>
+                            <option value="java">Java</option>
+                            <option value="go">Go</option>
+                            <option value="rust">Rust</option>
+                            <option value="cpp">C++</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" id="send-btn">
+                        <span>Summarize</span>
+                    </button>
+                </div>
+            </form>
+        </main>
+    </div>
+
+    <script src="/static/js/chat.js"></script>
+</body>
+</html>
