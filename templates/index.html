@@ -7,48 +7,466 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
     <style>
-        :root { --bg: #f5f1e8; --bg-soft: #fffdf7; --panel: #ffffff; --panel-elevated: #fffaf2; --line: #ddd2bf; --text: #1f2a37; --muted: #677389; --accent: #126e82; --accent-strong: #0e6072; --user-bubble: #e8f1f7; --assistant-bubble: #f6efe2; --danger: #b63636; --ok: #2a8f59; }
+        :root {
+            --bg: #f5f5f5;
+            --bg-soft: #f7f7f8;
+            --panel: #ffffff;
+            --panel-alt: #f9f9f9;
+            --line: #e5e7eb;
+            --text: #111827;
+            --muted: #6b7280;
+            --accent: #111827;
+            --accent-soft: #f3f4f6;
+            --assistant: #f3f4f6;
+            --user: #dbeafe;
+            --shadow: rgba(17, 24, 39, 0.08);
+        }
+
         * { box-sizing: border-box; }
-        body { margin: 0; min-height: 100vh; color: var(--text); font-family: "Manrope", sans-serif; background: radial-gradient(circle at 5% 10%, #f0e5d2 0%, transparent 35%), radial-gradient(circle at 90% 85%, #e8edf2 0%, transparent 40%), linear-gradient(140deg, #f9f5ee 0%, #f4eee5 50%, #efebe3 100%); }
-        .app-shell { display: grid; grid-template-columns: 300px 1fr; min-height: 100vh; gap: 20px; padding: 24px; }
-        .left-rail { background: linear-gradient(180deg, #fffdf8 0%, #f6efe3 100%); border: 1px solid var(--line); border-radius: 18px; padding: 22px; box-shadow: 0 18px 32px rgba(95, 74, 43, 0.12); }
-        .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
-        .brand-dot { width: 14px; height: 14px; border-radius: 50%; background: linear-gradient(120deg, #126e82, #4ba9a8); box-shadow: 0 0 0 6px rgba(18, 110, 130, 0.15); }
-        .brand h1 { margin: 0; font-size: 1.12rem; font-weight: 800; }
-        .brand p { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; }
-        .rail-card { border: 1px solid #d8ccb6; border-radius: 14px; background: #fffaf2; padding: 14px; }
-        .rail-title { margin: 0 0 6px; font-weight: 700; }
-        .rail-card p { color: var(--muted); line-height: 1.55; margin: 0; }
-        .chat-panel { display: grid; grid-template-rows: auto 1fr auto; background: linear-gradient(180deg, var(--panel) 0%, #fffcf6 100%); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; box-shadow: 0 18px 32px rgba(95, 74, 43, 0.12); }
-        .chat-header { display: flex; justify-content: space-between; align-items: end; gap: 16px; padding: 22px 24px 18px; border-bottom: 1px solid #e5dac6; background: linear-gradient(180deg, rgba(255, 252, 247, 0.96) 0%, rgba(255, 250, 241, 0.86) 100%); }
-        .chat-eyebrow { margin: 0 0 6px; font-size: 0.74rem; letter-spacing: 0.12em; text-transform: uppercase; color: #8a7151; font-weight: 800; }
-        .chat-header h2 { margin: 0; font-size: 1.35rem; letter-spacing: -0.02em; }
-        .chat-subtitle { margin: 8px 0 0; color: var(--muted); max-width: 62ch; line-height: 1.55; }
-        .chat-chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-        .chat-chips span { padding: 8px 12px; border-radius: 999px; background: #fff7ec; border: 1px solid #e3d2ba; color: #7b6243; font-size: 0.82rem; font-weight: 700; white-space: nowrap; }
-        .messages { padding: 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; background: radial-gradient(circle at top right, rgba(18, 110, 130, 0.05), transparent 30%), linear-gradient(180deg, #fffdf8 0%, #fffaf2 100%); }
-        .message { max-width: min(820px, 92%); padding: 16px 18px; border-radius: 18px; border: 1px solid transparent; line-height: 1.65; box-shadow: 0 8px 18px rgba(95, 74, 43, 0.06); }
-        .message.assistant { align-self: flex-start; background: linear-gradient(180deg, #fff8ec 0%, var(--assistant-bubble) 100%); border-color: #dccdb3; }
-        .message.user { align-self: flex-end; background: linear-gradient(180deg, #f2f8fb 0%, var(--user-bubble) 100%); border-color: #c9dae5; }
-        .message.error { align-self: flex-start; background: #fff1f1; border-color: #deb0b0; }
-        .message-meta { margin: 0 0 8px; font-size: 0.76rem; letter-spacing: 0.03em; text-transform: uppercase; color: #5f6f85; font-weight: 800; }
-        .message-body { margin: 0; white-space: pre-wrap; font-size: 0.98rem; }
-        .message-body pre { margin: 0; white-space: pre-wrap; font-family: "IBM Plex Mono", monospace; font-size: 0.91rem; line-height: 1.6; }
-        .composer { border-top: 1px solid var(--line); background: linear-gradient(180deg, #fffdf9 0%, #f7f0e6 100%); padding: 18px 20px 20px; }
-        #code-input { width: 100%; resize: vertical; min-height: 132px; background: #ffffff; color: var(--text); border: 1px solid #cfc1a9; border-radius: 14px; padding: 14px 15px; outline: none; font-family: "IBM Plex Mono", monospace; line-height: 1.55; box-shadow: inset 0 1px 2px rgba(31, 42, 55, 0.04); }
-        #code-input:focus, select:focus, button:focus, input[type="file"]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(18, 110, 130, 0.2); }
-        .composer-tools { margin-top: 12px; display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: end; }
-        .composer-meta { margin-top: 10px; display: flex; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 0.85rem; }
-        .tool-group { display: flex; flex-direction: column; gap: 6px; }
-        .tool-group.compact { min-width: 140px; }
-        .file-label { display: inline-block; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fffaf2; font-weight: 700; cursor: pointer; width: fit-content; }
-        .file-status { color: var(--muted); font-size: 0.8rem; }
+
+        html, body {
+            margin: 0;
+            min-height: 100%;
+            background: var(--bg);
+            color: var(--text);
+            font-family: "Manrope", sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+        }
+
+        .app-shell {
+            display: grid;
+            grid-template-columns: 260px 1fr;
+            min-height: 100vh;
+            background: var(--bg-soft);
+        }
+
+        .left-rail {
+            border-right: 1px solid var(--line);
+            background: #f0f0f0;
+            padding: 18px 14px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 10px 18px;
+            border-bottom: 1px solid var(--line);
+            margin-bottom: 16px;
+        }
+
+        .brand-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #0f172a;
+            box-shadow: 0 0 0 4px rgba(17, 24, 39, 0.08);
+        }
+
+        .brand h1 {
+            margin: 0;
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        .brand p {
+            margin: 2px 0 0;
+            color: var(--muted);
+            font-size: 0.75rem;
+        }
+
+        .nav-group {
+            margin-top: 18px;
+        }
+
+        .nav-button {
+            width: 100%;
+            border: 1px solid var(--line);
+            background: rgba(255,255,255,0.6);
+            color: var(--text);
+            padding: 10px 12px;
+            border-radius: 10px;
+            text-align: left;
+            font-weight: 600;
+            min-height: auto;
+        }
+
+        .nav-button + .nav-button {
+            margin-top: 8px;
+        }
+
+        .rail-card {
+            margin-top: 16px;
+            padding: 12px 10px;
+            border: 1px solid var(--line);
+            background: rgba(255,255,255,0.5);
+            border-radius: 12px;
+        }
+
+        .rail-title {
+            margin: 0 0 6px;
+            font-size: 0.72rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--muted);
+            font-weight: 700;
+        }
+
+        .rail-card p {
+            margin: 0;
+            color: var(--muted);
+            line-height: 1.5;
+            font-size: 0.87rem;
+        }
+
+        .chat-panel {
+            display: grid;
+            grid-template-rows: auto 1fr auto;
+            min-height: 100vh;
+            background: #ffffff;
+        }
+
+        .chat-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--line);
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(8px);
+        }
+
+        .chat-header h2 {
+            margin: 0;
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        .chat-subtitle {
+            margin: 4px 0 0;
+            color: var(--muted);
+            font-size: 0.8rem;
+        }
+
+        .chat-chips {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .chat-chips span {
+            border: 1px solid var(--line);
+            background: var(--panel-alt);
+            color: var(--muted);
+            border-radius: 999px;
+            padding: 6px 10px;
+            font-size: 0.72rem;
+            font-weight: 600;
+        }
+
+        .messages {
+            padding: 24px 28px 12px;
+            overflow-y: auto;
+            background: linear-gradient(180deg, #ffffff 0%, #fafafa 100%);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .message {
+            max-width: min(760px, 86%);
+            padding: 14px 16px;
+            border-radius: 18px;
+            border: 1px solid var(--line);
+            line-height: 1.6;
+            box-shadow: 0 6px 20px var(--shadow);
+        }
+
+        .message.assistant {
+            align-self: flex-start;
+            background: var(--assistant);
+        }
+
+        .message.user {
+            align-self: flex-end;
+            background: var(--user);
+        }
+
+        .message.error {
+            align-self: flex-start;
+            background: #fff1f2;
+            border-color: #fecdd3;
+        }
+
+        .message-meta {
+            margin: 0 0 8px;
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            font-weight: 700;
+            color: var(--muted);
+        }
+
+        .message-body {
+            margin: 0;
+            white-space: pre-wrap;
+            font-size: 0.96rem;
+        }
+
+        .message-body pre {
+            margin: 0;
+            white-space: pre-wrap;
+            font-family: "IBM Plex Mono", monospace;
+            font-size: 0.86rem;
+            line-height: 1.6;
+        }
+
+        .composer {
+            padding: 18px 22px 24px;
+            border-top: 1px solid var(--line);
+            background: rgba(255,255,255,0.96);
+        }
+
+        .composer-shell {
+            max-width: 920px;
+            margin: 0 auto;
+        }
+
+        #code-input {
+            width: 100%;
+            min-height: 110px;
+            resize: vertical;
+            border: 1px solid var(--line);
+            background: #ffffff;
+            color: var(--text);
+            border-radius: 16px;
+            padding: 14px 16px;
+            outline: none;
+            font-family: "IBM Plex Mono", monospace;
+            line-height: 1.5;
+            box-shadow: inset 0 1px 2px rgba(17,24,39,0.03);
+        }
+
+        #code-input:focus,
+        select:focus,
+        button:focus,
+        input[type="file"]:focus {
+            border-color: #9ca3af;
+            box-shadow: 0 0 0 3px rgba(17, 24, 39, 0.06);
+        }
+
+        .composer-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+            color: var(--muted);
+            font-size: 0.78rem;
+        }
+
+        .composer-tools {
+            margin-top: 12px;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: end;
+        }
+
+        .tool-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-width: 136px;
+        }
+
+        .tool-group.compact {
+            min-width: 120px;
+        }
+
+        .file-label {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 9px 12px;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            background: var(--panel-alt);
+            color: var(--text);
+            font-weight: 600;
+            cursor: pointer;
+            width: fit-content;
+        }
+
+        .file-status {
+            font-size: 0.74rem;
+            color: var(--muted);
+        }
+
         input[type="file"] { display: none; }
-        select { border: 1px solid #cfc1a9; border-radius: 10px; padding: 8px 10px; background: #fffdf9; color: var(--text); min-height: 42px; }
-        button { border: none; border-radius: 10px; background: linear-gradient(180deg, var(--accent) 0%, var(--accent-strong) 100%); color: white; padding: 10px 18px; font-weight: 700; cursor: pointer; min-height: 42px; }
-        button:disabled { opacity: 0.7; cursor: not-allowed; }
-        .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-        @media (max-width: 900px) { .app-shell { grid-template-columns: 1fr; } .chat-header { flex-direction: column; align-items: flex-start; } .composer-tools { grid-template-columns: 1fr; } }
+
+        select {
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            background: #fff;
+            color: var(--text);
+            min-height: 42px;
+            padding: 8px 10px;
+        }
+
+        button {
+            border: none;
+            border-radius: 10px;
+            background: #111827;
+            color: white;
+            padding: 10px 16px;
+            font-weight: 700;
+            cursor: pointer;
+            min-height: 42px;
+        }
+
+        button:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        .project-panel {
+            margin-top: 14px;
+            padding: 12px 14px;
+            background: var(--panel-alt);
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            display: none;
+        }
+
+        .project-panel.visible { display: block; }
+
+        .project-panel h3 {
+            margin: 0 0 10px;
+            font-size: 0.72rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .project-file-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .tree-node {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .tree-folder {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            padding: 8px 10px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--text);
+            cursor: pointer;
+        }
+
+        .tree-folder-toggle {
+            width: 16px;
+            color: var(--muted);
+            display: inline-block;
+            text-align: center;
+        }
+
+        .tree-children {
+            margin-left: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .tree-children.collapsed { display: none; }
+
+        .project-file-item {
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            padding: 7px 10px;
+            text-align: left;
+            color: var(--text);
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+
+        .project-file-item.selected {
+            border-color: #d1d5db;
+            background: #f3f4f6;
+        }
+
+        .line-range {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 12px;
+            color: var(--muted);
+            font-size: 0.8rem;
+        }
+
+        .line-range input {
+            width: 96px;
+            border: 1px solid var(--line);
+            background: #fff;
+            border-radius: 8px;
+            padding: 7px 8px;
+        }
+
+        .visually-hidden {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        @media (max-width: 900px) {
+            .app-shell {
+                grid-template-columns: 1fr;
+            }
+
+            .left-rail {
+                border-right: none;
+                border-bottom: 1px solid var(--line);
+            }
+
+            .chat-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .messages {
+                padding: 16px 16px 10px;
+            }
+
+            .message {
+                max-width: 100%;
+            }
+
+            .composer {
+                padding: 14px 14px 18px;
+            }
+        }
     </style>
 </head>
 <body>
@@ -58,61 +476,92 @@
                 <div class="brand-dot"></div>
                 <div>
                     <h1>Code Summarizer</h1>
-                    <p>Large-file intelligence</p>
+                    <p>Explain code simply</p>
                 </div>
             </div>
-            <div class="rail-card">
-                <p class="rail-title">Output Style</p>
-                <p>Overview, Components, Flow, Logic, Dependencies, Complexity, Risks, Suggestions, Metrics, and Chunk Summary.</p>
+
+            <div class="nav-group">
+                <button type="button" class="nav-button">New chat</button>
+                <button type="button" class="nav-button">Upload file</button>
+                <button type="button" class="nav-button">Upload project</button>
             </div>
-            <div class="rail-card" style="margin-top: 12px;">
-                <p class="rail-title">Simple English</p>
-                <p>Each response now includes a plain-language explanation of what the code is written for.</p>
+
+            <div class="rail-card">
+                <p class="rail-title">Output style</p>
+                <p>Clear summary, architecture view, and beginner-friendly explanation.</p>
+            </div>
+
+            <div class="rail-card">
+                <p class="rail-title">How to use</p>
+                <p>Paste code, upload a file, or upload a project ZIP to understand the logic.</p>
             </div>
         </aside>
+
         <main class="chat-panel">
             <header class="chat-header">
                 <div>
-                    <p class="chat-eyebrow">Assistant workspace</p>
                     <h2>Chat with your code</h2>
-                    <p class="chat-subtitle">Paste code, upload a file, or drop in a project tree. The assistant adapts to the input size automatically.</p>
+                    <p class="chat-subtitle">A simple project-aware assistant for code understanding.</p>
                 </div>
                 <div class="chat-chips" aria-hidden="true">
                     <span>Brief</span>
                     <span>Deep</span>
-                    <span>Project-aware</span>
+                    <span>Project</span>
                 </div>
             </header>
+
             <section id="chat-messages" class="messages" aria-live="polite">
                 <article class="message assistant">
-                    <p class="message-meta">Code Summarizer Assistant</p>
-                    <div class="message-body">Paste code or upload a file. I will return a structured summary with metrics and chunk-wise analysis.</div>
+                    <p class="message-meta">Assistant</p>
+                    <div class="message-body">Paste code or upload a file. I’ll explain the purpose, structure, flow, and major issues in a simple way.</div>
                 </article>
             </section>
+
             <form id="code-form" class="composer" enctype="multipart/form-data">
-                <label class="visually-hidden" for="code-input">Code Input</label>
-                <textarea id="code-input" name="code" placeholder="Paste code, a file tree, or a whole snippet here..." rows="6"></textarea>
-                <div class="composer-meta">
-                    <span class="composer-tip">Tip: Use <strong>brief</strong> or <strong>deep</strong> in your prompt to control detail.</span>
-                    <span id="file-status" class="file-status">No file selected</span>
-                </div>
-                <div class="composer-tools">
-                    <div class="tool-group">
-                        <label for="code-file" class="file-label">Upload File</label>
-                        <input id="code-file" type="file" name="code_file">
+                <div class="composer-shell">
+                    <label class="visually-hidden" for="code-input">Code Input</label>
+                    <textarea id="code-input" name="code" placeholder="Paste code or a project snippet here..." rows="5"></textarea>
+
+                    <div class="composer-meta">
+                        <span class="composer-tip">Tip: type <strong>brief</strong> or <strong>deep</strong> to control the explanation level.</span>
+                        <span id="file-status" class="file-status">No file selected</span>
                     </div>
-                    <div class="tool-group compact">
-                        <label for="language">Language</label>
-                        <select id="language" name="language">
-                            <option value="python">Python</option>
-                            <option value="javascript">JavaScript</option>
-                            <option value="java">Java</option>
-                            <option value="go">Go</option>
-                            <option value="rust">Rust</option>
-                            <option value="cpp">C++</option>
-                        </select>
+
+                    <div class="composer-tools">
+                        <div class="tool-group">
+                            <label for="code-file" class="file-label">Upload file</label>
+                            <input id="code-file" type="file" name="code_file">
+                        </div>
+
+                        <div class="tool-group">
+                            <label for="project-file" class="file-label">Upload project</label>
+                            <input id="project-file" type="file" name="project_file" accept=".zip,application/zip">
+                        </div>
+
+                        <div class="tool-group compact">
+                            <label for="language">Language</label>
+                            <select id="language" name="language">
+                                <option value="python">Python</option>
+                                <option value="javascript">JavaScript</option>
+                                <option value="java">Java</option>
+                                <option value="go">Go</option>
+                                <option value="rust">Rust</option>
+                                <option value="cpp">C++</option>
+                            </select>
+                        </div>
+
+                        <button type="submit" id="send-btn">Summarize</button>
                     </div>
-                    <button type="submit" id="send-btn"><span>Summarize</span></button>
+
+                    <div id="project-panel" class="project-panel" aria-live="polite">
+                        <h3>Project files</h3>
+                        <div id="project-file-list" class="project-file-list"></div>
+                        <div class="line-range">
+                            <input id="line-start" type="number" min="1" placeholder="Start line">
+                            <span>to</span>
+                            <input id="line-end" type="number" min="1" placeholder="End line">
+                        </div>
+                    </div>
                 </div>
             </form>
         </main>
@@ -123,9 +572,111 @@
             const messagesContainer = document.getElementById("chat-messages");
             const codeInput = document.getElementById("code-input");
             const codeFile = document.getElementById("code-file");
+            const projectFile = document.getElementById("project-file");
+            const projectPanel = document.getElementById("project-panel");
+            const projectFilesList = document.getElementById("project-file-list");
+            const lineStart = document.getElementById("line-start");
+            const lineEnd = document.getElementById("line-end");
             const languageSelect = document.getElementById("language");
             const sendBtn = document.getElementById("send-btn");
             const fileStatus = document.getElementById("file-status");
+            let activeProjectId = null;
+            let projectFileList = [];
+            let selectedProjectFile = null;
+
+            function buildProjectTree(files) {
+                const root = { name: "project", folders: {}, files: [] };
+
+                for (const filePath of files) {
+                    const normalized = filePath.replace(/\\/g, "/");
+                    const parts = normalized.split("/").filter(Boolean);
+                    let current = root;
+
+                    for (let i = 0; i < parts.length; i++) {
+                        const part = parts[i];
+                        const isFile = i === parts.length - 1;
+
+                        if (isFile) {
+                            current.files.push({ name: part, path: normalized });
+                        } else {
+                            if (!current.folders[part]) {
+                                current.folders[part] = { name: part, folders: {}, files: [] };
+                            }
+                            current = current.folders[part];
+                        }
+                    }
+                }
+
+                return root;
+            }
+
+            function renderProjectTree(tree) {
+                projectFilesList.innerHTML = "";
+
+                function renderNode(node, parent) {
+                    if (node.files.length || Object.keys(node.folders).length) {
+                        const nodeWrap = document.createElement("div");
+                        nodeWrap.className = "tree-node";
+
+                        if (Object.keys(node.folders).length) {
+                            const folderLabel = document.createElement("div");
+                            folderLabel.className = "tree-folder";
+                            const toggle = document.createElement("span");
+                            toggle.className = "tree-folder-toggle";
+                            toggle.textContent = "▾";
+                            const label = document.createElement("span");
+                            label.textContent = node.name === "project" ? "Project" : node.name;
+                            folderLabel.appendChild(toggle);
+                            folderLabel.appendChild(label);
+
+                            const children = document.createElement("div");
+                            children.className = "tree-children";
+
+                            Object.keys(node.folders).sort().forEach((folderName) => {
+                                const folderNode = renderNode(node.folders[folderName], children);
+                                if (folderNode) children.appendChild(folderNode);
+                            });
+
+                            node.files.forEach((fileEntry) => {
+                                const fileButton = document.createElement("button");
+                                fileButton.type = "button";
+                                fileButton.className = "project-file-item" + (selectedProjectFile === fileEntry.path ? " selected" : "");
+                                fileButton.textContent = fileEntry.name;
+                                fileButton.dataset.filePath = fileEntry.path;
+                                fileButton.addEventListener("click", () => summarizeSelectedProjectFile(fileEntry.path));
+                                children.appendChild(fileButton);
+                            });
+
+                            if (children.children.length > 0) {
+                                nodeWrap.appendChild(folderLabel);
+                                nodeWrap.appendChild(children);
+                            }
+
+                            folderLabel.addEventListener("click", () => {
+                                children.classList.toggle("collapsed");
+                                toggle.textContent = children.classList.contains("collapsed") ? "▸" : "▾";
+                            });
+                            parent.appendChild(nodeWrap);
+                            return nodeWrap;
+                        }
+
+                        node.files.forEach((fileEntry) => {
+                            const fileButton = document.createElement("button");
+                            fileButton.type = "button";
+                            fileButton.className = "project-file-item" + (selectedProjectFile === fileEntry.path ? " selected" : "");
+                            fileButton.textContent = fileEntry.name;
+                            fileButton.dataset.filePath = fileEntry.path;
+                            fileButton.addEventListener("click", () => summarizeSelectedProjectFile(fileEntry.path));
+                            parent.appendChild(fileButton);
+                        });
+
+                        return null;
+                    }
+                    return null;
+                }
+
+                renderNode(tree, projectFilesList);
+            }
 
             function escapeHtml(value) {
                 return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
@@ -170,6 +721,78 @@
                     fileStatus.textContent = "No file selected";
                 }
             });
+
+            projectFile.addEventListener("change", async () => {
+                if (!projectFile.files.length) return;
+                const file = projectFile.files[0];
+                const formData = new FormData();
+                formData.append("project_file", file);
+
+                try {
+                    setLoading(true);
+                    const response = await fetch("/summarize", {
+                        method: "POST",
+                        body: formData
+                    });
+                    const data = await response.json();
+
+                    if (data.error) {
+                        addMessage(data.error, "error");
+                        return;
+                    }
+
+                    activeProjectId = data.project_id || null;
+                    projectFileList = data.project_files || [];
+                    selectedProjectFile = null;
+                    renderProjectTree(buildProjectTree(projectFileList));
+                    projectPanel.classList.add("visible");
+                    addMessage(data.summary || "Project overview loaded.", "assistant");
+                    if (data.analysis_note) {
+                        addMessage(data.analysis_note, "assistant");
+                    }
+                } catch (error) {
+                    addMessage("Project upload failed. Please try again.", "error");
+                } finally {
+                    setLoading(false);
+                }
+            });
+
+            async function summarizeSelectedProjectFile(fileName) {
+                if (!activeProjectId) {
+                    addMessage("Upload a project ZIP first.", "error");
+                    return;
+                }
+
+                const formData = new FormData();
+                formData.append("project_id", activeProjectId);
+                formData.append("selected_file", fileName);
+                if (lineStart.value) formData.append("line_start", lineStart.value);
+                if (lineEnd.value) formData.append("line_end", lineEnd.value);
+
+                try {
+                    setLoading(true);
+                    const response = await fetch("/summarize", {
+                        method: "POST",
+                        body: formData
+                    });
+                    const data = await response.json();
+                    if (data.error) {
+                        addMessage(data.error, "error");
+                        return;
+                    }
+                    selectedProjectFile = fileName;
+                    renderProjectTree(buildProjectTree(projectFileList));
+                    addMessage(`Selected file: ${fileName}`, "user");
+                    addMessage(data.summary || "No summary returned.", "assistant");
+                    if (data.analysis_note) {
+                        addMessage(data.analysis_note, "assistant");
+                    }
+                } catch (error) {
+                    addMessage("Failed to summarize the selected file.", "error");
+                } finally {
+                    setLoading(false);
+                }
+            }
 
             async function submitCodeAsJson(code, language) {
                 const response = await fetch("/summarize", {
@@ -218,12 +841,8 @@
                         addMessage(data.error, "error");
                     } else {
                         addMessage(data.summary || "No summary returned.", "assistant");
-                        if (data.analysis_source) {
-                            const sourceText = data.analysis_source === "gemini" ? "Analysis source: Gemini API" : data.analysis_source === "heuristic" ? "Analysis source: Local heuristic fallback" : "Analysis source: Input guidance";
-                            addMessage(sourceText, "assistant");
-                        }
-                        if (data.analysis_source === "heuristic" && data.analysis_note) {
-                            addMessage(`Fallback reason: ${data.analysis_note}`, "assistant");
+                        if (data.analysis_note) {
+                            addMessage(data.analysis_note, "assistant");
                         }
                         codeInput.value = "";
                         codeFile.value = "";

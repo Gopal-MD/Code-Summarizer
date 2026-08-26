@@ -133,6 +133,9 @@ def _build_learning_summary(code, file_name="uploaded_file", language="python"):
         f"- This {language.lower()} code is designed to {purpose.lower()}",
         f"- The file {file_name} appears to focus on a small program or routine with {len(function_names)} main function(s) and {len(class_names)} class(es).",
         "",
+        "Purpose",
+        f"- Why this script exists: {purpose}.",
+        "",
         "Key Components",
     ]
 
@@ -185,6 +188,83 @@ def _build_learning_summary(code, file_name="uploaded_file", language="python"):
 def summarize_code_local(code):
     """Produce a lightweight offline summary when remote AI is unavailable."""
     return _build_learning_summary(code, file_name="uploaded_file", language="python")
+
+
+def summarize_project_files(project_files):
+    """Create a project-level overview for uploaded project archives."""
+    files = [path for path in project_files if os.path.splitext(path)[1].lower()]
+    if not files:
+        return "Project overview\n- No readable project files were found in the uploaded archive.\n\nProject structure\n- The archive is empty or contains only unsupported files."
+
+    display_files = files[:12]
+    entry_points = []
+    utility_files = []
+    test_files = []
+    config_files = []
+
+    for file_path in files:
+        name = os.path.basename(file_path).lower()
+        folder = os.path.dirname(file_path).lower()
+        is_entry = (
+            name in {"main.py", "app.py", "server.py", "cli.py", "index.js", "main.js", "manage.py"}
+            or file_path.lower().endswith("/main.py")
+            or file_path.lower().endswith("/app.py")
+        )
+        is_test = "test" in name or "spec" in name or "/tests/" in file_path.lower()
+        is_config = name in {"requirements.txt", "package.json", "pyproject.toml", "dockerfile", ".env", "settings.py"} or "config" in name
+        is_utility = any(token in name for token in ["util", "helper", "common", "lib", "service", "model", "schema"]) or "utils" in folder
+
+        if is_entry:
+            entry_points.append(file_path)
+        elif is_test:
+            test_files.append(file_path)
+        elif is_config:
+            config_files.append(file_path)
+        elif is_utility:
+            utility_files.append(file_path)
+
+    summary = [
+        "Project overview",
+        f"- This uploaded project contains {len(files)} file(s) across the application structure.",
+        "",
+        "Architecture overview",
+    ]
+
+    if entry_points:
+        summary.append(f"- Entry points: {', '.join(entry_points[:3])}")
+    else:
+        summary.append("- Entry points: no obvious top-level runner was detected; start with the most central module and the app bootstrap files.")
+
+    if utility_files:
+        summary.append(f"- Shared logic: {', '.join(utility_files[:3])}")
+    else:
+        summary.append("- Shared logic: files appear to be mostly direct application code and task-specific modules.")
+
+    if test_files:
+        summary.append(f"- Tests: {', '.join(test_files[:3])}")
+    else:
+        summary.append("- Tests: no test files were found in the uploaded archive.")
+
+    if config_files:
+        summary.append(f"- Config/setup: {', '.join(config_files[:3])}")
+
+    summary.extend([
+        "",
+        "Project structure",
+    ])
+    for file_path in display_files:
+        summary.append(f"- {file_path}")
+    if len(files) > len(display_files):
+        summary.append(f"- ... and {len(files) - len(display_files)} more files")
+
+    summary.extend([
+        "",
+        "How to understand this project",
+        "- Start with the entry file(s) and the module that bootstraps the app or CLI.",
+        "- Review shared utilities next to learn the internal building blocks and data flow.",
+        "- Read tests and config files last to confirm expected behavior, setup, and conventions.",
+    ])
+    return "\n".join(summary)
 
 
 def summarize_code(code):
