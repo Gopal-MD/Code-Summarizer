@@ -2,7 +2,22 @@
 
 A Flask-based code summarization and learning assistant that analyzes pasted code or uploaded files and returns a beginner-friendly explanation with structured sections.
 
-## Features
+## Interactive tutor
+
+Open the home page for a worked example. Replace the sample with your code, select
+Explain code, or ask “Why line 4?” Click a line reference to select the source.
+New chat keeps the editor contents. Editing the code resets the conversation.
+
+The browser uses /explain. With GROQ_API_KEY configured, a numbered excerpt
+(up to 18,000 characters), your question and the last three exchanges may be sent
+to Groq. Remove secrets first. Without AI, the app describes common statements
+using local rules. It does not execute your code.
+
+ZIP uploads are limited to 4 MB in the browser. The browser resends the ZIP
+to /project when you select a file so requests can run on separate serverless
+instances. The legacy /summarize endpoint still returns the report below.
+
+## Report features
 
 - Paste code directly in the browser
 - Upload source files for summarization
@@ -72,7 +87,7 @@ Create a `.env` file locally for development:
 
 ```env
 GROQ_API_KEY=your_groq_api_key
-GROQ_MODEL=llama-3.3-70b-versatile
+GROQ_MODEL=openai/gpt-oss-20b
 ```
 
 4. Run the app

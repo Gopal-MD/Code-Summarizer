@@ -7,12 +7,18 @@ from dotenv import load_dotenv
 # ✅ Load environment variables from .env file
 load_dotenv()
 
-# ✅ Get Groq API Key from Environment Variable
-GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+def get_groq_api_key():
+    load_dotenv()
+    return os.getenv("GROQ_API_KEY")
 
-# API defaults can be overridden from .env.
-GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
-GROQ_URL = "https://api.groq.com/openai/v1/chat/completions" if GROQ_API_KEY else None
+def get_groq_model():
+    model = os.getenv("GROQ_MODEL")
+    return model if model and model != "groq/compound" else "openai/gpt-oss-20b"
+
+# Legacy module-level aliases for backwards compatibility
+GROQ_API_KEY = get_groq_api_key()
+GROQ_MODEL = get_groq_model()
+GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 
 def chunk_code(code, max_length=500):
     """Splits code into smaller chunks for processing."""
@@ -25,12 +31,16 @@ def chunk_code(code, max_length=500):
 
 def call_groq_api(prompt):
     """Send a request to the Groq chat completions API."""
-    if not GROQ_URL:
+    key = get_groq_api_key()
+    if not key:
         return "Groq API key is not configured."
+
+    model = get_groq_model()
+    url = "https://api.groq.com/openai/v1/chat/completions"
 
     try:
         data = {
-            "model": GROQ_MODEL,
+            "model": model,
             "messages": [
                 {"role": "system", "content": "You are an advanced code summarizer."},
                 {"role": "user", "content": prompt},
@@ -38,10 +48,10 @@ def call_groq_api(prompt):
             "temperature": 0.2,
         }
         headers = {
-            "Authorization": f"Bearer {GROQ_API_KEY}",
+            "Authorization": f"Bearer {key}",
             "Content-Type": "application/json",
         }
-        response = requests.post(GROQ_URL, json=data, headers=headers, timeout=20)
+        response = requests.post(url, json=data, headers=headers, timeout=20)
 
         if response.status_code == 200:
             try:
@@ -56,7 +66,7 @@ def call_groq_api(prompt):
             return "❌ API Error 429: Groq quota exceeded or rate limited."
 
         if response.status_code == 404:
-            return f"❌ API Error 404: Model {GROQ_MODEL} is not found for Groq."
+            return f"❌ API Error 404: Model {model} is not found for Groq."
 
         return f"❌ API Error {response.status_code}: {response.text}"
 
@@ -105,7 +115,7 @@ Code/Input:
 
 def summarize_code_groq(code, file_name="uploaded_file", language="python", user_intent=""):
     """Groq-backed summary helper used by the app and legacy entry points."""
-    if not GROQ_URL:
+    if not get_groq_api_key():
         return "Groq API key is not configured."
 
     prompt = _build_groq_prompt(code, file_name, language, user_intent)
@@ -269,22 +279,11 @@ def summarize_project_files(project_files):
 
 def summarize_code(code):
     """Primary summarization API used by tests and CLI entrypoints."""
-    if GROQ_API_KEY:
+    if get_groq_api_key():
         summary = summarize_code_groq(code)
         if not summary.startswith("❌") and "not configured" not in summary.lower():
             return summary
     return summarize_code_local(code)
-
-
-def build_structured_summary_with_source(code, file_name="uploaded_file", language="python", user_intent="", prefer_ai=True):
-    """Groq-first summary with heuristic fallback metadata."""
-    if prefer_ai and GROQ_API_KEY:
-        llm_summary = summarize_code_groq(code, file_name=file_name, language=language, user_intent=user_intent)
-        if not _is_failed_llm_response(llm_summary):
-            return llm_summary, "groq", ""
-
-    fallback_summary = build_structured_summary(code, file_name=file_name, language=language, user_intent=user_intent)
-    return fallback_summary, "heuristic", "No AI provider configured or preferred."
 
 
 def looks_like_code(text):
@@ -756,7 +755,7 @@ def _is_failed_llm_response(text):
 def build_structured_summary_with_source(code, file_name="uploaded_file", language="python", user_intent="", prefer_ai=True):
     """Groq-first summary with heuristic fallback metadata."""
     if prefer_ai:
-        if GROQ_API_KEY:
+        if get_groq_api_key():
             llm_summary = summarize_code_groq(code, file_name=file_name, language=language, user_intent=user_intent)
             if not _is_failed_llm_response(llm_summary):
                 return llm_summary, "groq", ""
@@ -767,25 +766,7 @@ def build_structured_summary_with_source(code, file_name="uploaded_file", langua
 
 def build_structured_summary(code, file_name="uploaded_file", language="python", user_intent=""):
     """Adaptive summary generator for small, medium, large, and project-scale inputs."""
-    non_empty_lines = [line for line in code.splitlines() if line.strip()]
-    line_count = len(non_empty_lines)
-    intent = _detect_intent(user_intent)
-
     language = detect_language(code, file_name=file_name, fallback=language or "python")
-
-    if language.lower() == "python":
-        classes, functions = _extract_python_symbols(code)
-        if not classes and not functions:
-            classes, functions = _extract_generic_symbols(code)
-    else:
-        classes, functions = _extract_generic_symbols(code)
-
-    dependencies = _infer_dependencies(code)
-    complexity = _complexity_bucket(len(functions), len(classes), line_count)
-    short_summary = _module_overview(language, len(classes), len(functions))
-    purpose = _purpose_statement(code, language, file_name=file_name, classes=classes, functions=functions, dependencies=dependencies)
-    features = _detect_features(code, dependencies)
-
     return _build_learning_summary(code, file_name=file_name, language=language)
 
 

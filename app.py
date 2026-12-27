@@ -1,9 +1,12 @@
 from flask import Flask, request, render_template, jsonify
 import os
-import tempfile
+from io import BytesIO
+from threading import Lock
+from time import monotonic
+from src.tutor import explain
 import uuid
 import zipfile
-from src.parse_code import parse_code
+
 from src.summarize import (
     build_structured_summary_with_source,
     build_advanced_features,
@@ -14,6 +17,62 @@ from src.summarize import (
 
 app = Flask(__name__)
 PROJECT_STORAGE = {}
+PROJECT_LOCK = Lock()
+app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
+
+
+@app.errorhandler(413)
+def too_large(error):
+    return jsonify(error="Use a smaller upload or paste a shorter excerpt."), 413
+
+
+@app.post("/explain")
+def chat():
+    data = request.get_json()
+    if not isinstance(data, dict):
+        return jsonify(error="Expected a JSON object."), 400
+    code = data.get("code")
+    question = data.get("question", "")
+    language = data.get("language", "auto")
+    history = data.get("history", [])
+    if not isinstance(code, str) or not code.strip() or len(code) > 200000:
+        return jsonify(error="Enter up to 200,000 characters of code."), 400
+    if not isinstance(question, str) or len(question) > 1500 or not isinstance(language, str) or len(language) > 30:
+        return jsonify(error="Check the language and shorten the question."), 400
+    if not isinstance(history, list) or not all(isinstance(item, str) for item in history):
+        return jsonify(error="Invalid chat history."), 400
+    if language == "auto":
+        language = detect_language(code, fallback="unknown")
+    return jsonify(explain(code, language, question.strip() or "Explain this code.",
+                           [item[:1000] for item in history[-6:]]))
+
+
+def read_archive(stream, selected=None):
+    with zipfile.ZipFile(stream) as archive:
+        if len(archive.infolist()) > 10000:
+            raise ValueError("Too many files")
+        if selected is None:
+            return sorted(item.filename for item in archive.infolist()
+                          if not item.is_dir() and not set(item.filename.split("/")) &
+                          {"__MACOSX", ".git", "node_modules", ".venv", "__pycache__"})
+        item = archive.getinfo(selected)
+        if item.file_size > 800000:
+            raise ValueError("File too large")
+        return archive.read(item).decode("utf-8-sig")
+
+
+@app.post("/project")
+def project():
+    upload = request.files.get("project_file")
+    if not upload:
+        return jsonify(error="Choose a ZIP file."), 400
+    try:
+        selected = request.form.get("selected_file")
+        result = read_archive(upload.stream, selected)
+        return jsonify(code=result) if selected else jsonify(project_files=result)
+    except (zipfile.BadZipFile, KeyError, ValueError, RuntimeError, OSError):
+        return jsonify(error="Choose a valid ZIP or a smaller UTF-8 source file."), 400
+
 
 @app.get("/health")
 def health_check():
@@ -72,18 +131,15 @@ def summarize():
 
     selected_file = request.form.get('selected_file')
     project_id = request.form.get('project_id')
-    if selected_file and project_id and project_id in PROJECT_STORAGE:
-        project_root = PROJECT_STORAGE[project_id]['root']
-        relative_candidate = os.path.normpath(selected_file)
-        if relative_candidate.startswith('..'):
-            return jsonify({"error": "Invalid project file path"}), 400
-
-        file_path = os.path.join(project_root, relative_candidate)
-        if not os.path.isfile(file_path):
-            return jsonify({"error": "Selected file not found in project"}), 400
-
-        with open(file_path, 'r', encoding='utf-8', errors='replace') as source_file:
-            content = source_file.read()
+    if selected_file and project_id:
+        with PROJECT_LOCK:
+            entry = PROJECT_STORAGE.get(project_id)
+        if not entry or monotonic() - entry[0] > 900:
+            return jsonify(error="Please upload the project again."), 404
+        try:
+            content = read_archive(BytesIO(entry[1]), selected_file)
+        except (zipfile.BadZipFile, KeyError, ValueError, RuntimeError, OSError):
+            return jsonify(error="Cannot read this project file."), 400
 
         line_start = request.form.get('line_start', '').strip()
         line_end = request.form.get('line_end', '').strip()
@@ -124,24 +180,16 @@ def summarize():
         if suffix != '.zip':
             return jsonify({"error": "Project upload must be a ZIP file"}), 400
 
-        temp_dir = tempfile.mkdtemp(prefix='project_summary_')
-        archive_path = os.path.join(temp_dir, project_file.filename)
-        project_file.save(archive_path)
-
+        raw = project_file.read()
         try:
-            with zipfile.ZipFile(archive_path, 'r') as archive:
-                archive.extractall(temp_dir)
-                project_files = sorted([
-                    name for name in archive.namelist()
-                    if not name.endswith('/')
-                    and not name.startswith('__MACOSX/')
-                    and not name.startswith('.git/')
-                ])
-        except zipfile.BadZipFile:
-            return jsonify({"error": "Invalid ZIP project upload"}), 400
-
+            project_files = read_archive(BytesIO(raw))
+        except (zipfile.BadZipFile, ValueError, OSError):
+            return jsonify(error="Invalid or oversized ZIP."), 400
         project_id = uuid.uuid4().hex
-        PROJECT_STORAGE[project_id] = {"root": temp_dir, "files": project_files}
+        with PROJECT_LOCK:
+            if len(PROJECT_STORAGE) >= 6:
+                PROJECT_STORAGE.pop(next(iter(PROJECT_STORAGE)))
+            PROJECT_STORAGE[project_id] = (monotonic(), raw)
         summary = summarize_project_files(project_files)
         return jsonify({
             "summary": summary,
@@ -162,22 +210,7 @@ def summarize():
     if file:
         language = request.form.get('language', 'python')
 
-        with tempfile.NamedTemporaryFile(delete=False, suffix=os.path.splitext(file.filename)[1]) as tmp:
-            file.save(tmp.name)
-            file_path = tmp.name
-
-        try:
-            tree = parse_code(file_path, language)
-            code_snippet = tree.root_node.text.decode('utf-8', errors='replace')
-        except Exception:
-            try:
-                with open(file_path, 'r', encoding='utf-8', errors='replace') as source_file:
-                    code_snippet = source_file.read()
-            except Exception:
-                return jsonify({"error": "Failed to parse code"}), 500
-        finally:
-            if os.path.exists(file_path):
-                os.remove(file_path)
+        code_snippet = file.read().decode("utf-8-sig", errors="replace")
 
         summary, analysis_source, analysis_note = build_structured_summary_with_source(
             code_snippet,

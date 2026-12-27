@@ -1,7 +1,5 @@
 import io
-import json
-import os
-import tempfile
+from unittest.mock import patch
 import unittest
 import zipfile
 
@@ -10,7 +8,8 @@ from app import app
 
 
 class TestSummarizeCode(unittest.TestCase):
-    def test_summarize_code_in_learning_format(self):
+    @patch("src.summarize.get_groq_api_key", return_value=None)
+    def test_summarize_code_in_learning_format(self, key):
         code_snippet = "def add(a, b):\n    return a + b\n\nprint(add(2, 3))"
         summary = summarize_code(code_snippet)
         required_sections = [
@@ -27,43 +26,45 @@ class TestSummarizeCode(unittest.TestCase):
             self.assertIn(section, summary)
 
     def test_summarize_zip_project_upload(self):
-        with tempfile.TemporaryDirectory() as temp_dir:
-            module_dir = os.path.join(temp_dir, "app")
-            os.makedirs(module_dir, exist_ok=True)
-            with open(os.path.join(module_dir, "math_utils.py"), "w", encoding="utf-8") as f:
-                f.write("def add(a, b):\n    return a + b\n")
-            with open(os.path.join(module_dir, "main.py"), "w", encoding="utf-8") as f:
-                f.write("from app.math_utils import add\n\nprint(add(2, 3))\n")
-
-            zip_path = os.path.join(temp_dir, "project.zip")
-            with zipfile.ZipFile(zip_path, "w") as zf:
-                for root, _, files in os.walk(module_dir):
-                    for file_name in files:
-                        file_path = os.path.join(root, file_name)
-                        zf.write(file_path, os.path.relpath(file_path, temp_dir))
-
-            client = app.test_client()
-            with open(zip_path, "rb") as f:
-                response = client.post(
-                    "/summarize",
-                    data={"project_file": (io.BytesIO(f.read()), "project.zip")},
-                    content_type="multipart/form-data",
-                )
-
+        raw = io.BytesIO()
+        with zipfile.ZipFile(raw, "w") as archive:
+            archive.writestr("app/math_utils.py", "def add(a, b): return a + b")
+            archive.writestr("other/math_utils.py", "print(2)")
+        client = app.test_client()
+        for route in ("/summarize", "/project"):
+            response = client.post(route, data={"project_file": (io.BytesIO(raw.getvalue()), "project.zip")})
             self.assertEqual(response.status_code, 200)
-            payload = json.loads(response.data)
-            self.assertIn("project_files", payload)
-            self.assertTrue(any("math_utils.py" in item for item in payload["project_files"]))
-            self.assertIn("Project overview", payload["summary"])
-            self.assertIn("Architecture overview", payload["summary"])
+            payload = response.get_json()
+            self.assertEqual(payload["project_files"], ["app/math_utils.py", "other/math_utils.py"])
+            if route == "/summarize":
+                self.assertIn("Project overview", payload["summary"])
+                self.assertIn("Architecture overview", payload["summary"])
+        raw.seek(0)
+        result = client.post("/project", data={"project_file": (raw, "project.zip"),
+                                               "selected_file": "other/math_utils.py"})
+        self.assertEqual(result.get_json()["code"], "print(2)")
 
-    def test_project_tree_keeps_full_relative_paths_for_nested_files(self):
-        with open(os.path.join("templates", "index.html"), "r", encoding="utf-8") as template_file:
-            html = template_file.read()
+    @patch("src.summarize.get_groq_api_key", return_value=None)
+    def test_local_line_numbers(self, key):
+        result = app.test_client().post("/explain", json={
+            "code": "x = 1\n\nprint(x)", "question": "Why line 3?"})
+        self.assertIn("Line 3", result.json["summary"])
+        self.assertNotIn("Line 1", result.json["summary"])
+        self.assertIn("Displays", result.json["summary"])
 
-        self.assertIn("current.files.push({ name: part, path: normalized })", html)
-        self.assertIn("fileButton.dataset.filePath = fileEntry.path", html)
+    @patch("src.summarize.get_groq_api_key", return_value="fake")
+    @patch("src.summarize.call_groq_api", return_value="It displays x.")
+    def test_follow_up(self, provider, key):
+        result = app.test_client().post("/explain", json={
+            "code": "x = 1\n"*4000 + "print(x)", "question": "Why line 4001?",
+            "history": ["Tutor: x is a variable."]})
+        self.assertEqual(result.json["summary"], "It displays x.")
+        provider.assert_called_once()
+        prompt = provider.call_args.args[0]
+        self.assertIn("4001: print(x)", prompt)
+        self.assertIn("Tutor: x is a variable.", prompt)
 
-
-if __name__ == "__main__":
-    unittest.main()
+    def test_invalid_input(self):
+        client = app.test_client()
+        for code in (None, [], " ", "a"*200001):
+            self.assertEqual(client.post("/explain", json={"code": code}).status_code, 400)
